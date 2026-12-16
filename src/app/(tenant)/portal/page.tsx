@@ -75,7 +75,6 @@ export default function TenantPortal() {
   const [ocrBusy, setOcrBusy] = useState(false)
   const [ocrProgress, setOcrProgress] = useState(0)
   const [shotHash, setShotHash] = useState<string | null>(null)
-  const shotCheck = shotText !== null ? analyzeScreenshot(shotText, { utr, amount: payAmount, upiId: tenant?.property?.upi_id, payeeName: tenant?.property?.name }) : null
   const [pwForm, setPwForm] = useState({ newPw: '', confirm: '' })
   const [complaint, setComplaint] = useState({ issue_type: 'Plumbing', description: '', priority: 'medium' })
   const [saving, setSaving] = useState(false)
@@ -292,6 +291,7 @@ export default function TenantPortal() {
     return Math.max(0, (tenant?.deposit_amount ?? 0) - (tenant?.deposit_paid ?? 0))
   }
   const payAmount = payAmountFor(payKind)
+  const shotCheck = shotText !== null ? analyzeScreenshot(shotText, { utr, amount: payAmount, upiId: tenant?.property?.upi_id, payeeName: tenant?.property?.name }) : null
 
   function openPay(kind: 'rent' | 'deposit') {
     setUtr(''); setShot(null); setShotPreview(null); setUtrMsg(null); setShotText(null); setShotHash(null); setOcrBusy(false)
@@ -1491,7 +1491,7 @@ export default function TenantPortal() {
                             <Badge tone={p.approval_status === 'approved' ? 'success' : p.approval_status === 'rejected' ? 'danger' : 'warning'} size="sm" className="capitalize mt-1">
                               {p.approval_status.replace('_', ' ')}
                             </Badge>
-{p.approval_status === 'rejected' && p.rejection_reason && <div className=\"text-[11px] text-red-600 mt-1\">Reason: {p.rejection_reason}</div>}
+                            {p.approval_status === 'rejected' && p.rejection_reason && <div className="text-[11px] text-red-600 mt-1">Reason: {p.rejection_reason}</div>}
                           </div>
                           <div className="flex items-center gap-1 shrink-0 relative">
                             <div className="text-sm font-bold text-tenant-fg tenant-numeric">{formatINR(p.amount_received)}</div>
@@ -1541,7 +1541,7 @@ export default function TenantPortal() {
                               <Badge tone={p.approval_status === 'approved' ? 'success' : p.approval_status === 'rejected' ? 'danger' : 'warning'} size="sm" className="capitalize">
                                 {p.approval_status.replace('_', ' ')}
                               </Badge>
-{p.approval_status === 'rejected' && p.rejection_reason && <div className=\"text-[11px] text-red-600 mt-1\">Reason: {p.rejection_reason}</div>}
+                            {p.approval_status === 'rejected' && p.rejection_reason && <div className="text-[11px] text-red-600 mt-1">Reason: {p.rejection_reason}</div>}
                             </td>
                             <td className="px-4 py-3.5 text-right text-xs text-tenant-muted-subtle font-mono">#{p.id.slice(0, 8).toUpperCase()}</td>
                             <td className="px-4 py-3.5 text-right relative">

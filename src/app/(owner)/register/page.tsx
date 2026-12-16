@@ -81,7 +81,7 @@ export default function RegisterPage() {
       </div>
 
       {loading ? <OwnerListSkeleton rows={5} /> : shown.length === 0 ? (
-        <OwnerEmptyState icon={<BookUser className="w-6 h-6" />} title={rows.length === 0 ? 'No records yet' : 'Nothing matches'} description={rows.length === 0 ? 'Tap Check-in to register your first tenant.' : 'Try another search or filter.'} />
+        <OwnerEmptyState icon={BookUser} title={rows.length === 0 ? 'No records yet' : 'Nothing matches'} subtitle={rows.length === 0 ? 'Tap Check-in to register your first tenant.' : 'Try another search or filter.'} />
       ) : (
         <div className="space-y-3 stagger-list">
           {shown.map(r => {

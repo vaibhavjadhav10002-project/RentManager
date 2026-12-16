@@ -35,7 +35,7 @@ export async function openCashfreeCheckout(paymentSessionId: string): Promise<an
 }
 
 // ── Edge Function calls (JWT of the signed-in tenant is attached automatically) ──
-async function callFn<T>(name: string, body: unknown): Promise<T> {
+async function callFn<T>(name: string, body: Record<string, unknown>): Promise<T> {
   const sb = createClient()
   const { data, error } = await sb.functions.invoke(name, { body })
   if (error) {

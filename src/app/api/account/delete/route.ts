@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient as createServerClient } from '@/lib/supabase/server'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
-type Admin = ReturnType<typeof createClient>
+type Admin = SupabaseClient
 
 /** Recursively delete everything under `prefix` in a Storage bucket (best-effort). */
 async function removeFolder(admin: Admin, bucket: string, prefix: string) {

@@ -161,7 +161,6 @@ export interface Payment {
   // Set only for payments collected through the online gateway (Cashfree).
   utr?: string | null
   screenshot_hash?: string | null
-  screenshot_url?: string | null
   rejection_reason?: string | null
   decided_at?: string | null
   gateway?: string | null

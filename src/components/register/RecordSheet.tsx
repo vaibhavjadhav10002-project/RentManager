@@ -181,7 +181,7 @@ export default function RecordSheet({ tenant, propertyName, onClose, onChanged }
               <DocTile kind="id_back" title="ID back" path={reg?.id_proof_back_path} icon={<FileUp className="h-6 w-6" />} capture="environment" />
             </div>
             {reg && (reg.photo_path || reg.id_proof_front_path || reg.id_proof_back_path) && (
-              <button onClick={dropAll} disabled={!!busy} className="text-xs font-semibold text-owner-danger flex items-center gap-1"><Trash2 className="h-3.5 w-3.5" /> Delete all documents (e.g. on tenant's request)</button>
+              <button onClick={dropAll} disabled={!!busy} className="text-xs font-semibold text-owner-danger flex items-center gap-1"><Trash2 className="h-3.5 w-3.5" /> Delete all documents (e.g. on tenant&apos;s request)</button>
             )}
             <p className="text-[11px] text-owner-muted-subtle">Documents are private — opened with short-lived secure links only. Aadhaar: keep only the masked copy.</p>
           </section>

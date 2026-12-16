@@ -50,7 +50,7 @@ export default function MoveInPage() {
         <p className="text-sm text-owner-muted mt-1">Record the room&apos;s items, their condition and photos when a tenant joins. The tenant reviews and acknowledges it — no disputes at move-out.</p>
       </div>
       {loading ? <OwnerListSkeleton rows={4} /> : tenants.length === 0 ? (
-        <OwnerEmptyState icon={<ClipboardCheck className="w-6 h-6" />} title="No active tenants" description="Add tenants first, then create their move-in checklist." />
+        <OwnerEmptyState icon={ClipboardCheck} title="No active tenants" subtitle="Add tenants first, then create their move-in checklist." />
       ) : (
         <div className="space-y-3 stagger-list">
           {tenants.map(t => {

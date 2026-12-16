@@ -48,7 +48,7 @@ export default function PrivacyPage() {
         <li><b>Supabase</b> — database, authentication and file storage.</li>
         <li><b>Vercel</b> — hosting of the web app and server functions.</li>
         <li><b>Google Firebase Cloud Messaging</b> — delivering push notifications to Android devices.</li>
-        <li><b>Cashfree Payments India Pvt. Ltd.</b> — the payment gateway that processes online rent payments (UPI, cards, net banking). When you pay online, your name, mobile number, email (if saved) and the amount are sent to Cashfree. Your card, UPI and bank details are entered on Cashfree&apos;s secure payment page and are <b>never stored by {LEGAL.appName}</b>; we only keep the payment status, amount, method type and bank reference so we can show your history and receipts. Cashfree&apos;s own privacy policy applies to the data it handles.
+        <li><b>Cashfree Payments India Pvt. Ltd.</b> — the payment gateway that processes online rent payments (UPI, cards, net banking). When you pay online, your name, mobile number, email (if saved) and the amount are sent to Cashfree. Your card, UPI and bank details are entered on Cashfree&apos;s secure payment page and are <b>never stored by {LEGAL.appName}</b>; we only keep the payment status, amount, method type and bank reference so we can show your history and receipts. Cashfree&apos;s own privacy policy applies to the data it handles.</li>
       </ul>
       <p>
         Within the app, a tenant&apos;s details are visible to the owner (and staff the owner authorises) of the property
