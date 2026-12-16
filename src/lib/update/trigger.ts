@@ -1,4 +1,5 @@
 import ApkInstaller from '@/lib/native/apkInstaller'
+import { Capacitor } from '@capacitor/core'
 import { isNative } from '@/lib/native/platform'
 import { downloadUpdateInBackground, getDownloadedApkPath } from './download'
 import type { AppVersionConfig } from './types'
@@ -28,7 +29,7 @@ import type { AppVersionConfig } from './types'
  * APP_UPDATE_SYSTEM.md's "Future Play Store Migration Plan".
  */
 export async function startUpdate(config: AppVersionConfig) {
-  if (isNative()) {
+  if (isNative() && Capacitor.isPluginAvailable('ApkInstaller')) {
     try {
       const path = getDownloadedApkPath(config.versionCode) ?? await downloadUpdateInBackground(config)
       if (path) {

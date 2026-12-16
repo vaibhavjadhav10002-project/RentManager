@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import { isNative, getPlatform } from '@/lib/native/platform'
 import { checkForUpdate, type UpdateCheckResult } from '@/lib/update/check'
 import { downloadUpdateInBackground } from '@/lib/update/download'
@@ -19,6 +20,9 @@ export default function AppUpdateChecker() {
 
   useEffect(() => {
     if (!isNative() || getPlatform() !== 'android') return
+    // Google Play builds do not ship the APK installer plugin (Play policy forbids
+    // self-updating apps) — updates come from Play itself, so skip entirely.
+    if (!Capacitor.isPluginAvailable('ApkInstaller')) return
     // Fire-and-forget — never awaited by anything that blocks rendering,
     // so a slow/failed check can never delay app startup.
     checkForUpdate().then(res => {

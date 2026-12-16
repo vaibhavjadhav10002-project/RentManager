@@ -51,3 +51,6 @@ android/app/build/outputs/bundle/
 
 .vercel
 .env*
+
+# IDE
+.idea/

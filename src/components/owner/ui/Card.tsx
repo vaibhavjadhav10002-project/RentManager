@@ -4,7 +4,7 @@ import { forwardRef } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
-const cardStyles = cva('rounded-owner-xl transition-colors', {
+const cardStyles = cva('rounded-3xl transition-all duration-200', {
   variants: {
     variant: {
       default: 'bg-owner-surface border border-owner-border shadow-owner-xs',

@@ -21,7 +21,7 @@ permissions:
   contents: write # required to create tags/releases
 
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: '22'
 
 jobs:
   # ───────────────────────────────────────────────────────────────────────
@@ -178,7 +178,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17' # matches AGP 8.2.1 / Gradle 8.2.1 requirements
+          java-version: '21' # Capacitor 8 / AGP 8.13 / Gradle 8.14
 
       - uses: android-actions/setup-android@v3
 
@@ -202,6 +202,34 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Build signed release AAB (Google Play upload bundle)
+        working-directory: android
+        run: |
+          ./gradlew bundleRelease \
+            -PandroidVersionCode="${{ needs.validate.outputs.version_code }}" \
+            -PandroidVersionName="${{ needs.validate.outputs.version_name }}"
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Verify AAB exists and is signed
+        run: |
+          set -euo pipefail
+          AAB_PATH="android/app/build/outputs/bundle/release/app-release.aab"
+          [ -f "$AAB_PATH" ] || { echo "::error::Expected AAB not found at $AAB_PATH"; exit 1; }
+          jarsigner -verify "$AAB_PATH" | grep -q "jar verified" || { echo "::error::AAB is not signed"; exit 1; }
+          mkdir -p release-output
+          cp "$AAB_PATH" "release-output/rentivo-${{ needs.validate.outputs.version_name }}.aab"
+
+      - name: Upload AAB artifact (this is the file you upload to Play Console)
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-aab
+          path: release-output/rentivo-${{ needs.validate.outputs.version_name }}.aab
+          retention-days: 90
 
       - name: Verify APK exists and is actually signed
         id: verify

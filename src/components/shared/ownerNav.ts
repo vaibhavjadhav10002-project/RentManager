@@ -3,7 +3,7 @@ import {
   MessageSquareWarning, TrendingDown, BarChart3, Settings,
   Building2, MessageCircle, Megaphone, FileText,
   QrCode, UserCheck, Package, Users2, Repeat, DownloadCloud, UploadCloud, Archive,
-  Inbox, Bell,
+  Inbox, Bell, ClipboardCheck, BookUser,
 } from 'lucide-react'
 
 export interface OwnerNavItem {
@@ -38,6 +38,8 @@ export const OWNER_NAV: OwnerNavItem[] = [
   { href: '/parcels', label: 'Parcels', icon: Package },
   { href: '/waiting-list', label: 'Waiting List', icon: Users2 },
   { href: '/room-change', label: 'Room Change', icon: Repeat },
+  { href: '/move-in', label: 'Move-in Checklist', icon: ClipboardCheck },
+  { href: '/register', label: 'Tenant Register', icon: BookUser },
   { href: '/backup', label: 'Backup', icon: DownloadCloud },
   { href: '/restore', label: 'Restore', icon: UploadCloud },
   { href: '/archive', label: 'Archive', icon: Archive },
@@ -68,6 +70,8 @@ export const OWNER_FEATURE_GROUPS: OwnerFeatureGroup[] = [
       { href: '/visitors', title: 'Visitors', subtitle: 'Visitor log', icon: UserCheck, tone: 'success' },
       { href: '/parcels', title: 'Parcels', subtitle: 'Deliveries for tenants', icon: Package, tone: 'info' },
       { href: '/room-change', title: 'Room Change', subtitle: 'Moves between rooms', icon: Repeat, tone: 'teal' },
+      { href: '/move-in', title: 'Move-in Checklist', subtitle: 'Room items, condition and photos', icon: ClipboardCheck, tone: 'primary' },
+      { href: '/register', title: 'Tenant Register', subtitle: 'Check-in records, documents, history', icon: BookUser, tone: 'info' },
     ],
   },
   {
@@ -102,7 +106,9 @@ export const OWNER_FEATURE_GROUPS: OwnerFeatureGroup[] = [
       { href: '/backup', title: 'Backup', subtitle: 'Download your data', icon: DownloadCloud, tone: 'teal' },
       { href: '/restore', title: 'Restore', subtitle: 'Restore from a backup', icon: UploadCloud, tone: 'teal' },
       { href: '/archive', title: 'Archive', subtitle: 'Archived records', icon: Archive, tone: 'info' },
-      { href: '/settings', title: 'Settings', subtitle: 'Profile and preferences', icon: Settings, tone: 'primary' },
+      { href: '/settings', title: 'Settings', subtitle: 'Profile, password, delete account', icon: Settings, tone: 'primary' },
+      { href: '/privacy', title: 'Privacy Policy', subtitle: 'How your data is used', icon: ShieldCheck, tone: 'info' },
+      { href: '/terms', title: 'Terms of Service', subtitle: 'Rules of using Rentivo', icon: FileText, tone: 'info' },
     ],
   },
 ]

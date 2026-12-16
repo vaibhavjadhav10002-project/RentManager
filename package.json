@@ -35,17 +35,17 @@
     "sonner": "^1.5.0",
     "web-push": "^3.6.7",
     "firebase-admin": "^13.10.0",
-    "@capacitor/core": "^6.1.2",
-    "@capacitor/app": "^6.0.1",
-    "@capacitor/camera": "^6.1.0",
-    "@capacitor/clipboard": "^6.0.1",
-    "@capacitor/filesystem": "^6.0.1",
-    "@capacitor/haptics": "^6.0.1",
-    "@capacitor/keyboard": "^6.0.2",
-    "@capacitor/push-notifications": "^6.0.2",
-    "@capacitor/share": "^6.0.2",
-    "@capacitor/splash-screen": "^6.0.2",
-    "@capacitor/status-bar": "^6.0.1"
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/camera": "^8.0.0",
+    "@capacitor/clipboard": "^8.0.0",
+    "@capacitor/filesystem": "^8.0.0",
+    "@capacitor/haptics": "^8.0.0",
+    "@capacitor/keyboard": "^8.0.0",
+    "@capacitor/push-notifications": "^8.0.0",
+    "@capacitor/share": "^8.0.0",
+    "@capacitor/splash-screen": "^8.0.0",
+    "@capacitor/status-bar": "^8.0.0"
   },
   "devDependencies": {
     "typescript": "^5.6.3",
@@ -60,8 +60,11 @@
     "eslint": "^8.57.1",
     "eslint-config-next": "15.5.7",
     "tailwindcss-animate": "^1.0.7",
-    "@capacitor/cli": "^6.1.2",
-    "@capacitor/android": "^6.1.2",
-    "@capacitor/ios": "^6.1.2"
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/ios": "^8.0.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
   }
 }

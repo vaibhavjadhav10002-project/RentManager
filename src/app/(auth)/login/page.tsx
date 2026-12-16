@@ -41,12 +41,12 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-purple-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 to-amber-50 p-4">
       <div className="w-full max-w-sm">
 
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center shadow-lg mb-3">
+          <div className="w-14 h-14 rounded-2xl bg-[#F15A24] flex items-center justify-center shadow-lg mb-3">
             <Building2 className="w-7 h-7 text-white" />
           </div>
           <h1 className="text-xl font-extrabold text-gray-900">Rentivo</h1>
@@ -92,7 +92,7 @@ function LoginForm() {
             <button
               onClick={handleLogin}
               disabled={loading}
-              className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition disabled:opacity-50 mt-2"
+              className="w-full py-2.5 bg-[#F15A24] hover:bg-[#d94f1f] text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition disabled:opacity-50 mt-2"
             >
               <LogIn className="w-4 h-4" />
               {loading ? 'Signing in…' : 'Sign In'}
@@ -102,6 +102,10 @@ function LoginForm() {
 
         <p className="text-center text-xs text-gray-400 mt-4">
           Don&apos;t have access? Contact your PG owner or admin.
+        </p>
+        <p className="text-center text-xs text-gray-400 mt-2">
+          By signing in you agree to our{' '}
+          <a href="/terms" className="underline">Terms</a> and <a href="/privacy" className="underline">Privacy Policy</a>.
         </p>
       </div>
     </div>

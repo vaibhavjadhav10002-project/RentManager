@@ -5,6 +5,7 @@ import { Building2, Plus, MapPin, Users, BedDouble, IndianRupee, Pencil, LayoutD
 import { useProperty } from '@/components/shared/PropertyContext'
 import { getDashboardStats } from '@/lib/supabase/queries'
 import { formatINR } from '@/lib/utils'
+import { Skeleton } from '@/components/shared/Skeleton'
 import AddPropertyModal from '@/components/shared/AddPropertyModal'
 import { OwnerCard, OwnerButton, OwnerIconButton, OwnerBadge, OwnerEmptyState } from '@/components/owner/ui'
 import type { DashboardStats } from '@/types'
@@ -54,7 +55,7 @@ export default function PropertiesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-xl font-extrabold text-owner-fg">Properties</h1>
+          <h1 className="text-[26px] sm:text-2xl font-extrabold tracking-tight text-owner-fg">Properties</h1>
           <p className="text-sm text-owner-muted mt-1">{properties.length} PG {properties.length === 1 ? 'property' : 'properties'}</p>
         </div>
         <OwnerButton onClick={() => setAddOpen(true)} icon={<Plus className="w-4 h-4" />}>
@@ -72,7 +73,7 @@ export default function PropertiesPage() {
           />
         </OwnerCard>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 stagger-list">
           {properties.map(p => {
             const stats = statsByProperty[p.id]
             const occupancyPct = stats ? Math.round((stats.occupiedBeds / (stats.totalBeds || 1)) * 100) : null
@@ -80,7 +81,7 @@ export default function PropertiesPage() {
               <OwnerCard key={p.id} className="flex flex-col">
                 <div className="flex items-start justify-between gap-3 mb-4">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-owner-lg bg-owner-primary flex items-center justify-center text-white font-bold shrink-0">
+                    <div className="w-12 h-12 rounded-2xl bg-owner-primary flex items-center justify-center text-white font-bold shrink-0">
                       {p.name.slice(0, 2).toUpperCase()}
                     </div>
                     <div className="min-w-0">
@@ -99,21 +100,21 @@ export default function PropertiesPage() {
 
                 {loading ? (
                   <div className="grid grid-cols-3 gap-2 mb-4">
-                    {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-14 rounded-owner-lg bg-owner-surface-hover animate-pulse" />)}
+                    {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}
                   </div>
                 ) : stats ? (
                   <div className="grid grid-cols-3 gap-2 mb-4">
-                    <div className="bg-owner-bg-subtle rounded-owner-lg p-2.5 text-center">
+                    <div className="bg-owner-bg-subtle rounded-2xl p-3 text-center">
                       <BedDouble className="w-3.5 h-3.5 text-owner-purple mx-auto mb-1" />
                       <div className="text-xs font-bold text-owner-fg owner-numeric">{stats.occupiedBeds}/{stats.totalBeds}</div>
                       <div className="text-[10px] text-owner-muted-subtle">Beds</div>
                     </div>
-                    <div className="bg-owner-bg-subtle rounded-owner-lg p-2.5 text-center">
+                    <div className="bg-owner-bg-subtle rounded-2xl p-3 text-center">
                       <Users className="w-3.5 h-3.5 text-owner-teal mx-auto mb-1" />
                       <div className="text-xs font-bold text-owner-fg owner-numeric">{stats.totalTenants}</div>
                       <div className="text-[10px] text-owner-muted-subtle">Tenants</div>
                     </div>
-                    <div className="bg-owner-bg-subtle rounded-owner-lg p-2.5 text-center">
+                    <div className="bg-owner-bg-subtle rounded-2xl p-3 text-center">
                       <IndianRupee className="w-3.5 h-3.5 text-owner-primary mx-auto mb-1" />
                       <div className="text-xs font-bold text-owner-fg owner-numeric">{formatINR(stats.monthlyRevenue).replace('₹', '')}</div>
                       <div className="text-[10px] text-owner-muted-subtle">Revenue</div>

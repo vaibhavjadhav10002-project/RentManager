@@ -25,7 +25,7 @@ export async function bootstrapNative() {
     const dark = document.documentElement.classList.contains('dark')
     try {
       await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light })
-      await StatusBar.setBackgroundColor({ color: dark ? '#0f172a' : '#2563EB' })
+      await StatusBar.setBackgroundColor({ color: dark ? '#0f172a' : '#F15A24' })
     } catch {
       // StatusBar plugin has no-ops on some OEM skins — never block app load on this.
     }

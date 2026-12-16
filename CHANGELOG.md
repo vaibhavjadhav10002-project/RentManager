@@ -1,4 +1,12 @@
-# Changelog — 🟡 Low-Severity Hardening: Agreement Insert Status
+# Changelog
+
+## Cashfree online rent payments
+- Tenants can pay rent/deposit online (UPI, cards, net banking) via Cashfree; server-verified, webhook-confirmed, idempotent. Supabase Edge Functions + migration 45. See CASHFREE_SETUP.md.
+
+## Play Store readiness + new owner UI (Dec 2026)
+- New orange owner UI (Home, All features, Tenants, Properties, Payments), Plus Jakarta Sans, skeletons and animations.
+- Capacitor 8 / Android API 36, signed AAB in CI, APK self-updater removed, privacy/terms/delete-account added. See PLAY_STORE_RELEASE.md.
+
 
 ## What was found
 Audited Agreements (`supabase/10_pg_agreements.sql`) — tenants have no

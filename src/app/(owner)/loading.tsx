@@ -1,5 +1,5 @@
-import PageLoader from '@/components/shared/PageLoader'
+import { OwnerPageSkeleton } from '@/components/shared/Skeleton'
 
 export default function Loading() {
-  return <PageLoader />
+  return <OwnerPageSkeleton />
 }

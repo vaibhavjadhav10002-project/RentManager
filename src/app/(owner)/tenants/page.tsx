@@ -1,4 +1,5 @@
 'use client'
+import { OwnerListSkeleton } from '@/components/shared/Skeleton'
 import { useEffect, useState, useCallback } from 'react'
 import { useProperty } from '@/components/shared/PropertyContext'
 import { getTenants, getAllTenants, addTenantByOwner, updateTenant, getRooms, getPaymentsForTenant, setTenantLeaving, markTenantLeft, getMoveOutChecklist, startMoveOutChecklist, updateMoveOutChecklist, inviteTenant } from '@/lib/supabase/queries'
@@ -326,7 +327,7 @@ export default function TenantsPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-xl font-extrabold text-owner-fg">Tenants</h1>
+          <h1 className="text-[26px] sm:text-2xl font-extrabold tracking-tight text-owner-fg">Tenants</h1>
           <p className="text-sm text-owner-muted">{tenants.filter(t => t.status === 'active').length} active tenants</p>
         </div>
         <div className="flex gap-2">
@@ -349,11 +350,11 @@ export default function TenantsPage() {
             leftIcon={<Search />}
           />
         </div>
-        <div className="flex gap-1.5 flex-wrap">
+        <div className="flex gap-2 overflow-x-auto pb-1 hide-scrollbar sm:flex-wrap sm:overflow-visible max-w-full">
           {['all', 'active', 'invited', 'leaving', 'pending_approval'].map(s => (
             <button key={s} onClick={() => setStatusFilter(s)}
               className={cn(
-                'px-3 py-1.5 rounded-owner-full text-xs font-semibold transition-colors',
+                'shrink-0 whitespace-nowrap px-4 py-2 rounded-owner-full text-[13px] font-semibold transition-all',
                 statusFilter === s ? 'bg-owner-primary text-owner-primary-fg' : 'bg-owner-surface-hover text-owner-muted hover:text-owner-fg'
               )}>
               {s === 'all' ? 'All' : s === 'pending_approval' ? 'Pending' : s.charAt(0).toUpperCase() + s.slice(1)}
@@ -396,19 +397,17 @@ export default function TenantsPage() {
 
       {/* Table */}
       {loading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-14 rounded-owner-lg bg-owner-surface-hover animate-pulse" />)}
-        </div>
+        <OwnerListSkeleton rows={5} />
       ) : filtered.length === 0 ? (
         <OwnerEmptyState icon={Search} title="No tenants found" />
       ) : (
         <>
           {/* Mobile: stacked card list, no horizontal scroll */}
-          <div className="sm:hidden space-y-2">
+          <div className="sm:hidden space-y-3 stagger-list">
             {filtered.map(t => (
               <button key={t.id} onClick={() => openView(t)}
-                className="w-full bg-owner-surface border border-owner-border rounded-owner-lg p-3.5 flex items-center gap-3 text-left transition active:scale-[0.99] active:bg-owner-surface-hover">
-                <OwnerAvatar name={t.name} size="sm" />
+                className="w-full bg-owner-surface border border-owner-border rounded-3xl p-4 shadow-owner-xs flex items-center gap-3.5 text-left transition active:scale-[0.98] active:bg-owner-surface-hover">
+                <OwnerAvatar name={t.name} size="md" />
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-owner-fg truncate">{t.name}</div>
                   <div className="text-xs text-owner-muted-subtle mt-0.5 truncate">

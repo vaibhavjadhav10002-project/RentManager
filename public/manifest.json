@@ -6,7 +6,7 @@
   "id": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#2563EB",
+  "theme_color": "#F15A24",
   "orientation": "portrait-primary",
   "shortcuts": [
     { "name": "Payments", "short_name": "Payments", "url": "/payments", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },

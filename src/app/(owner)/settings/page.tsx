@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { updateProperty, addCollector, deleteCollector, getCollectors } from '@/lib/supabase/queries'
 import { useProperty } from '@/components/shared/PropertyContext'
 import { toast } from 'sonner'
+import DeleteAccountButton from '@/components/shared/DeleteAccountButton'
 import { Plus, Trash2, LogOut, Bell, Palette, Building2, Users2, Lock, ShieldAlert } from 'lucide-react'
 import {
   OwnerButton, OwnerIconButton, OwnerCard, OwnerInput, OwnerSectionHeader, OwnerThemeToggle,
@@ -245,6 +246,10 @@ export default function SettingsPage() {
         >
           Logout
         </OwnerButton>
+        <div className="mt-3 pt-3 border-t border-owner-border">
+          <p className="text-xs text-owner-muted mb-2">Permanently delete your account and all data stored under it.</p>
+          <DeleteAccountButton role="owner" />
+        </div>
       </OwnerCard>
     </div>
   )

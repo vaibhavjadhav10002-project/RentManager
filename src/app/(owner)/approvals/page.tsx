@@ -9,6 +9,9 @@ import { sendPushNotification } from '@/lib/push'
 import { toast } from 'sonner'
 import { Check, X, QrCode, Copy, Loader2, Link2, ChevronRight } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import PaymentScreenshot from '@/components/shared/PaymentScreenshot'
+import ScreenshotAiCheck from '@/components/shared/ScreenshotAiCheck'
+import { usePaymentsRealtime } from '@/lib/realtime/usePaymentsRealtime'
 import type { Room } from '@/types'
 import { StatusTimeline, type ProfileStatusHistoryEntry } from '@/components/shared/StatusTimeline'
 import { calculateProfileCompletion } from '@/lib/utils/profileStatus'
@@ -112,9 +115,11 @@ export default function ApprovalsPage() {
   }
 
   async function handleRejectPayment(id: string) {
+    const reason = window.prompt('Reason for rejecting (optional — the tenant will see it)')
+    if (reason === null) return // owner cancelled
     const prev = payments
     setPayments(p => p.filter(x => x.id !== id))
-    try { await rejectPayment(id); toast.error('Payment rejected') }
+    try { await rejectPayment(id, reason); toast.error('Payment rejected') }
     catch (e: any) { setPayments(prev); toast.error(friendlyErrorMessage(e)) }
   }
 
@@ -663,6 +668,22 @@ export default function ApprovalsPage() {
                         <div className="text-sm font-bold text-owner-fg mt-0.5 capitalize">{it.method?.replace('_', ' ')}</div>
                       </div>
                     </div>
+                    {it.utr && (
+                      <div className="bg-owner-surface-hover rounded-xl p-3">
+                        <div className="text-[10px] text-owner-muted-subtle uppercase font-bold">UTR / Transaction ID</div>
+                        <div className="text-sm font-bold text-owner-fg mt-0.5 font-mono break-all">{it.utr}</div>
+                        <div className="text-[11px] text-owner-muted-subtle mt-1">Check this UTR in your bank / UPI app before approving.</div>
+                      </div>
+                    )}
+                    {it.screenshot_url && (
+                      <div>
+                        <div className="text-xs font-bold text-owner-muted-subtle uppercase tracking-wide mb-1.5">Payment Screenshot</div>
+                        <PaymentScreenshot path={it.screenshot_url} />
+                        <div className="mt-3">
+                          <ScreenshotAiCheck path={it.screenshot_url} utr={it.utr} amount={Number(it.amount_received)} upiId={properties.find(p => p.id === it.property_id)?.upi_id} payeeName={properties.find(p => p.id === it.property_id)?.name} />
+                        </div>
+                      </div>
+                    )}
                     {it.tenant_note && (
                       <div>
                         <div className="text-xs font-bold text-owner-muted-subtle uppercase tracking-wide mb-1.5">Note from Tenant</div>

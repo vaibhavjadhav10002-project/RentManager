@@ -13,7 +13,7 @@ import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
  */
 export function OwnerTable({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full rounded-owner-xl border border-owner-border bg-owner-surface">
+    <div className="w-full overflow-hidden rounded-3xl border border-owner-border bg-owner-surface">
       <table className={cn('w-full text-sm border-collapse', className)} {...props} />
     </div>
   )

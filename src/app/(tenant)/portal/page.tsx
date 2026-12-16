@@ -1,6 +1,16 @@
 'use client'
 import { useEffect, useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import DeleteAccountButton from '@/components/shared/DeleteAccountButton'
+import PayOnlineButton from '@/components/shared/PayOnlineButton'
+import MoveInChecklistCard from '@/components/shared/MoveInChecklistCard'
+import UpiPaymentCard from '@/components/shared/UpiPaymentCard'
+import { normalizeUtr, utrError, screenshotError, isUtrUsed, uploadPaymentScreenshot, removePaymentScreenshot, screenshotHash, isScreenshotUsed } from '@/lib/upi/claims'
+import { ocrImage, analyzeScreenshot } from '@/lib/upi/ocr'
+import { compressImage } from '@/lib/image'
+import { CASHFREE_ENABLED } from '@/lib/cashfree/config'
+import { verifyUntilSettled } from '@/lib/cashfree/client'
+import { usePaymentsRealtime } from '@/lib/realtime/usePaymentsRealtime'
 import { formatINR, formatDate, calculateLateFee, getApprovedExtensionFor, getRentOutstandingSummary, computeEligibleMoveOutDate, computeJoiningPaymentStatus, parseDateOnly, friendlyErrorMessage } from '@/lib/utils'
 import UpiPayButtons from '@/components/shared/UpiPayButtons'
 import { generateAgreementPDF, generateReceiptPDF, generateFullAgreementPDF } from '@/lib/pdf'
@@ -55,6 +65,17 @@ export default function TenantPortal() {
   const [complaintModal, setComplaintModal] = useState(false)
   const [method, setMethod] = useState('upi')
   const [note, setNote] = useState('')
+  // UPI proof (UTR + screenshot) — required for method 'upi'; never marks anything paid by itself.
+  const [utr, setUtr] = useState('')
+  const [shot, setShot] = useState<File | null>(null)
+  const [shotPreview, setShotPreview] = useState<string | null>(null)
+  const [utrMsg, setUtrMsg] = useState<string | null>(null)
+  // Free on-device OCR "AI check" (advisory — the owner re-checks and only the owner can approve)
+  const [shotText, setShotText] = useState<string | null>(null)
+  const [ocrBusy, setOcrBusy] = useState(false)
+  const [ocrProgress, setOcrProgress] = useState(0)
+  const [shotHash, setShotHash] = useState<string | null>(null)
+  const shotCheck = shotText !== null ? analyzeScreenshot(shotText, { utr, amount: payAmount, upiId: tenant?.property?.upi_id, payeeName: tenant?.property?.name }) : null
   const [pwForm, setPwForm] = useState({ newPw: '', confirm: '' })
   const [complaint, setComplaint] = useState({ issue_type: 'Plumbing', description: '', priority: 'medium' })
   const [saving, setSaving] = useState(false)
@@ -273,15 +294,59 @@ export default function TenantPortal() {
   const payAmount = payAmountFor(payKind)
 
   function openPay(kind: 'rent' | 'deposit') {
+    setUtr(''); setShot(null); setShotPreview(null); setUtrMsg(null); setShotText(null); setShotHash(null); setOcrBusy(false)
     setPayKind(kind)
     setPayModal(true)
   }
 
+  async function pickScreenshot(file: File | null) {
+    if (!file) return
+    const err = screenshotError(file)
+    if (err) { toast.error(err); return }
+    setShot(file); setShotText(null)
+    setShotPreview(prev => { if (prev) URL.revokeObjectURL(prev); return URL.createObjectURL(file) })
+    const hash = await screenshotHash(file).catch(() => null)
+    setShotHash(hash)
+    if (hash && await isScreenshotUsed(hash)) {
+      toast.error('This screenshot was already used for another payment. Please upload the screenshot of THIS payment.')
+      setShot(null); setShotPreview(null); setShotHash(null)
+      return
+    }
+    // Auto-read the screenshot (free, on this phone) to catch typos and pre-fill the UTR.
+    setOcrBusy(true); setOcrProgress(0)
+    try {
+      const text = await ocrImage(await compressImage(file), setOcrProgress)
+      setShotText(text)
+      const a = analyzeScreenshot(text, {})
+      if (!utr && a.utrCandidates[0]) { setUtr(a.utrCandidates[0]); toast.info('We read the UTR from your screenshot — please confirm it is correct.') }
+    } catch { /* OCR is optional; the owner still reviews */ }
+    setOcrBusy(false)
+  }
+
   async function submitPayment() {
+    if (!tenant) return
+    const needsProof = method === 'upi'
+    if (needsProof) {
+      const e = utrError(utr)
+      if (e) { setUtrMsg(e); toast.error(e); return }
+      const se = screenshotError(shot)
+      if (se) { toast.error(se); return }
+    }
     setSaving(true)
+    let uploadedPath: string | null = null
     try {
       const sb = createClient()
-      await sb.from('payments').insert({
+      let cleanUtr: string | null = null
+      if (needsProof) {
+        cleanUtr = normalizeUtr(utr)
+        if (await isUtrUsed(cleanUtr)) {
+          const m = 'This UTR was already submitted. Each payment can be submitted only once.'
+          setUtrMsg(m); toast.error(m); setSaving(false); return
+        }
+        uploadedPath = await uploadPaymentScreenshot(shot!, tenant.property_id, tenant.id)
+      }
+      // The row is ALWAYS created as pending_approval. Only the owner can approve it.
+      const { error } = await sb.from('payments').insert({
         tenant_id: tenant.id, property_id: tenant.property_id,
         type: payKind, for_month: payKind === 'rent' ? (oldestUnpaidMonth?.label ?? thisMonth) : null,
         total_due: payAmount, amount_received: payAmount,
@@ -290,15 +355,63 @@ export default function TenantPortal() {
         // combined payment for the tenant's convenience.
         late_fee_amount: payKind === 'rent' ? lateFee : 0,
         method, tenant_note: note, submitted_by_tenant: true,
+        utr: cleanUtr, screenshot_url: uploadedPath, screenshot_hash: shotHash,
         approval_status: 'pending_approval', payment_date: new Date().toISOString().slice(0, 10),
       })
-      toast.success('Marked as paid — waiting for owner approval')
+      if (error) {
+        if (error.code === '23505' && /screenshot_hash/.test(error.message ?? '')) throw new Error('This screenshot was already used for another payment.')
+        if (error.code === '23505') { setUtrMsg('This UTR was already submitted.'); throw new Error('This UTR was already submitted.') }
+        throw error
+      }
+      toast.success('Submitted — waiting for owner approval. Rent shows as paid only after the owner approves.')
       if (payKind === 'rent') setClaimed(true)
       else setDepositClaimed(true)
       setPayModal(false)
-    } catch (e: any) { toast.error(friendlyErrorMessage(e)) }
+      refreshPaymentData()
+    } catch (e: any) {
+      if (uploadedPath) await removePaymentScreenshot(uploadedPath)
+      toast.error(friendlyErrorMessage(e))
+    }
     setSaving(false)
   }
+
+  // ── Online payment (Cashfree) ────────────────────────────────────────────
+  // Reloads exactly the data an approved payment changes (payments list +
+  // tenant row for deposit_paid); every ledger number then re-derives from it.
+  async function refreshPaymentData() {
+    if (!tenant) return
+    const sb = createClient()
+    const [{ data: p }, { data: t }] = await Promise.all([
+      sb.from('payments').select('*').eq('tenant_id', tenant.id).order('payment_date', { ascending: false }),
+      sb.from('tenants').select('*, room:rooms(*), property:properties(name, address, upi_id, late_fee_per_day, late_fee_grace_days, owner_id)').eq('id', tenant.id).single(),
+    ])
+    if (p) setPayments(p)
+    if (t) setTenant(t)
+  }
+
+  async function handleOnlinePaid() {
+    await refreshPaymentData()
+    if (payKind === 'rent') setClaimed(false)
+    setPayModal(false)
+  }
+
+  // Live: when the webhook confirms a payment (or the owner decides a claim) the tenant's screen updates itself.
+  usePaymentsRealtime(() => { refreshPaymentData() }, !!tenant)
+
+  // Returned from the hosted checkout page (redirect flow) → confirm the order.
+  useEffect(() => {
+    if (!tenant?.id || typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const orderId = params.get('cf_order_id')
+    if (!orderId) return
+    window.history.replaceState({}, '', window.location.pathname)
+    verifyUntilSettled(orderId).then(async r => {
+      if (r.status === 'paid') { toast.success('Payment received — thank you!'); await refreshPaymentData() }
+      else if (r.status === 'pending') toast.info('Payment is processing. Your dues will update automatically.')
+      else toast.error('Payment was not completed.')
+    }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenant?.id])
 
   async function handlePayBill(billId: string) {
     try {
@@ -533,7 +646,7 @@ export default function TenantPortal() {
       roomNumber: tenant.room?.room_number, bedLabel: tenant.bed_label ?? undefined,
       forMonth: p.for_month ?? undefined, type: p.type,
       totalDue: p.total_due, amountReceived: p.amount_received, method: p.method,
-      referenceNumber: p.reference_number ?? undefined,
+      referenceNumber: p.reference_number ?? undefined, gatewayOrderId: p.gateway_order_id ?? undefined,
       paymentDate: p.payment_date, approvalStatus: p.approval_status,
       receiptNo: p.id.slice(0, 8).toUpperCase(),
     })
@@ -791,6 +904,7 @@ export default function TenantPortal() {
                       className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition">
                       <LogOut className="w-4 h-4" /> Logout
                     </button>
+                    <DeleteAccountButton variant="menu" role="tenant" />
                   </div>
                 </>
               )}
@@ -975,6 +1089,9 @@ export default function TenantPortal() {
                   )}
                 </Card>
               </div>
+
+              {/* Move-in checklist (renders only after the owner shares it) */}
+              {tenant && <MoveInChecklistCard tenantId={tenant.id} tenantName={tenant.name} propertyName={tenant.property?.name ?? 'Your PG'} />}
 
               {/* Module shortcuts */}
               <div>
@@ -1370,9 +1487,11 @@ export default function TenantPortal() {
                           <div className="min-w-0">
                             <div className="text-sm font-semibold text-tenant-fg capitalize">{p.type} · {p.for_month ?? '—'}</div>
                             <div className="text-xs text-tenant-muted-subtle mt-0.5">{formatDate(p.payment_date)}</div>
+                            {p.utr && <div className="text-[11px] text-tenant-muted-subtle mt-0.5 font-mono">UTR {p.utr}</div>}
                             <Badge tone={p.approval_status === 'approved' ? 'success' : p.approval_status === 'rejected' ? 'danger' : 'warning'} size="sm" className="capitalize mt-1">
                               {p.approval_status.replace('_', ' ')}
                             </Badge>
+{p.approval_status === 'rejected' && p.rejection_reason && <div className=\"text-[11px] text-red-600 mt-1\">Reason: {p.rejection_reason}</div>}
                           </div>
                           <div className="flex items-center gap-1 shrink-0 relative">
                             <div className="text-sm font-bold text-tenant-fg tenant-numeric">{formatINR(p.amount_received)}</div>
@@ -1422,6 +1541,7 @@ export default function TenantPortal() {
                               <Badge tone={p.approval_status === 'approved' ? 'success' : p.approval_status === 'rejected' ? 'danger' : 'warning'} size="sm" className="capitalize">
                                 {p.approval_status.replace('_', ' ')}
                               </Badge>
+{p.approval_status === 'rejected' && p.rejection_reason && <div className=\"text-[11px] text-red-600 mt-1\">Reason: {p.rejection_reason}</div>}
                             </td>
                             <td className="px-4 py-3.5 text-right text-xs text-tenant-muted-subtle font-mono">#{p.id.slice(0, 8).toUpperCase()}</td>
                             <td className="px-4 py-3.5 text-right relative">
@@ -1866,18 +1986,32 @@ export default function TenantPortal() {
       {/* Mark as Paid Modal */}
       {payModal && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-tenant-surface-elevated rounded-tenant-2xl w-full max-w-sm shadow-tenant-lg">
-            <div className="px-5 py-4 border-b border-tenant-border flex items-center justify-between">
+          <div className="bg-tenant-surface-elevated rounded-tenant-2xl w-full max-w-sm shadow-tenant-lg max-h-[92vh] flex flex-col">
+            <div className="px-5 py-4 border-b border-tenant-border flex items-center justify-between shrink-0">
               <h2 className="text-base font-bold">Pay {payKind === 'rent' ? `Rent — ${oldestUnpaidMonth?.label ?? thisMonth}` : 'Security Deposit'}</h2>
               <button onClick={() => setPayModal(false)} className="text-tenant-muted-subtle text-xl font-bold">×</button>
             </div>
-            <div className="p-5 space-y-4">
-              <div className="bg-tenant-primary/10 rounded-tenant-xl p-3 text-xs text-tenant-primary">
-                Amount: <span className="font-bold">{formatINR(payAmount)}</span>{payKind === 'rent' && lateFee > 0 && <span> (includes {formatINR(lateFee)} late fee)</span>}. This notifies your owner that you&apos;ve paid. No real payment is made here — the owner will verify and approve.
-              </div>
-              {tenant.property?.upi_id && (
-                <UpiPayButtons upiId={tenant.property.upi_id} payeeName={tenant.property.name ?? 'PG Owner'} amount={payAmount} note={`${payKind === 'rent' ? 'Rent' : 'Deposit'} - ${tenant.name}`} />
+            <div className="p-5 space-y-4 overflow-y-auto">
+              {CASHFREE_ENABLED && tenant.status === 'active' && payAmount > 0 && (
+                <>
+                  <PayOnlineButton kind={payKind} amount={payAmount} onPaid={handleOnlinePaid} onAmountChanged={refreshPaymentData} />
+                  <div className="flex items-center gap-3 text-[11px] font-semibold text-tenant-muted-subtle">
+                    <span className="h-px flex-1 bg-tenant-border" />
+                    or paid the owner directly? Notify them below
+                    <span className="h-px flex-1 bg-tenant-border" />
+                  </div>
+                </>
               )}
+              <div className="bg-tenant-primary/10 rounded-tenant-xl p-3 text-xs text-tenant-primary">
+                Amount: <span className="font-bold">{formatINR(payAmount)}</span>{payKind === 'rent' && lateFee > 0 && <span> (includes {formatINR(lateFee)} late fee)</span>}. {method === 'upi' ? 'Pay with the QR code or UPI ID below, then enter the UTR and upload the screenshot. Your rent is marked PAID only after the owner verifies and approves.' : 'This notifies your owner that you\'ve paid. No real payment is made here — the owner will verify and approve.'}
+              </div>
+              {tenant.property?.upi_id && method === 'upi' ? (
+                <UpiPaymentCard upiId={tenant.property.upi_id} payeeName={tenant.property.name ?? 'PG Owner'} amount={payAmount} note={`${payKind === 'rent' ? 'Rent' : 'Deposit'} - ${tenant.name}`} />
+              ) : tenant.property?.upi_id ? (
+                <UpiPayButtons upiId={tenant.property.upi_id} payeeName={tenant.property.name ?? 'PG Owner'} amount={payAmount} note={`${payKind === 'rent' ? 'Rent' : 'Deposit'} - ${tenant.name}`} />
+              ) : method === 'upi' ? (
+                <div className="rounded-tenant-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">Your owner has not added a UPI ID yet. Please pay by cash / bank transfer or ask the owner to add it.</div>
+              ) : null}
               <div>
                 <label className="text-xs font-semibold text-tenant-muted block mb-2">Payment Method</label>
                 <div className="flex gap-2">
@@ -1889,13 +2023,47 @@ export default function TenantPortal() {
                   ))}
                 </div>
               </div>
+              {method === 'upi' && (
+                <div className="space-y-3 rounded-tenant-xl border border-tenant-border p-3">
+                  <div className="text-xs font-bold text-tenant-fg">After paying, submit your proof</div>
+                  <div>
+                    <label className="text-xs font-semibold text-tenant-muted block mb-1">UTR / Transaction ID <span className="text-red-500">*</span></label>
+                    <input value={utr} onChange={e => { setUtr(e.target.value); setUtrMsg(null) }} onBlur={async () => {
+                      if (!utr) return
+                      const e = utrError(utr)
+                      if (e) { setUtrMsg(e); return }
+                      if (await isUtrUsed(normalizeUtr(utr))) setUtrMsg('This UTR was already submitted.')
+                    }} autoCapitalize="characters" autoComplete="off" inputMode="text" placeholder="e.g. 412345678901"
+                      className={`w-full px-3 py-2 border rounded-tenant-xl text-sm font-mono uppercase focus:outline-none ${utrMsg ? 'border-red-400' : 'border-tenant-border focus:border-tenant-primary'}`} />
+                    {utrMsg && <p className="mt-1 text-[11px] text-red-600">{utrMsg}</p>}
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-tenant-muted block mb-1">Payment screenshot <span className="text-red-500">*</span></label>
+                    <input type="file" accept="image/*" onChange={e => pickScreenshot(e.target.files?.[0] ?? null)}
+                      className="block w-full text-xs text-tenant-muted file:mr-3 file:rounded-lg file:border-0 file:bg-tenant-primary/10 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-tenant-primary" />
+                    {shotPreview && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={shotPreview} alt="Screenshot preview" className="mt-2 max-h-40 rounded-lg border border-tenant-border object-contain" />
+                    )}
+                    {ocrBusy && <p className="mt-2 text-[11px] text-tenant-muted">Reading your screenshot… {Math.round(ocrProgress * 100)}%</p>}
+                    {shotCheck && utr && (
+                      <div className={`mt-2 rounded-lg px-3 py-2 text-[11px] ${shotCheck.verdict === 'match' ? 'bg-green-50 text-green-700' : shotCheck.verdict === 'mismatch' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`}>
+                        {shotCheck.verdict === 'match' && '✓ UTR and amount match your screenshot.'}
+                        {shotCheck.verdict === 'unreadable' && 'Could not read the screenshot clearly. You can still submit — your owner will check it.'}
+                        {shotCheck.verdict === 'review' && `${shotCheck.utrFound ? '✓ UTR found.' : 'UTR not clearly visible.'} ${shotCheck.amountFound ? '✓ Amount found.' : 'Amount not clearly visible.'} Your owner will verify.`}
+                        {shotCheck.verdict === 'mismatch' && (shotCheck.status === 'failed' ? 'This screenshot looks like a FAILED payment. Please upload a successful payment screenshot.' : <>The UTR you typed was not found in the screenshot.{shotCheck.utrCandidates[0] && <> We see <button type="button" className="font-mono font-bold underline" onClick={() => { setUtr(shotCheck.utrCandidates[0]); setUtrMsg(null) }}>{shotCheck.utrCandidates[0]}</button> — tap to use it.</>}</>)}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
               <div>
                 <label className="text-xs font-semibold text-tenant-muted block mb-1">Note (optional)</label>
                 <textarea rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. Paid via GPay this morning" className="w-full px-3 py-2 border border-tenant-border rounded-tenant-xl text-sm focus:outline-none focus:border-tenant-primary resize-none" />
               </div>
             </div>
-            <div className="px-5 py-4 border-t border-tenant-border">
-              <button onClick={submitPayment} disabled={saving} className="w-full py-2.5 bg-tenant-primary hover:bg-tenant-primary-hover text-white rounded-tenant-xl text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 transition">
+            <div className="px-5 py-4 border-t border-tenant-border shrink-0">
+              <button onClick={submitPayment} disabled={saving || (method === 'upi' && (!utr || !shot))} className="w-full py-2.5 bg-tenant-primary hover:bg-tenant-primary-hover text-white rounded-tenant-xl text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 transition">
                 {saving && <Loader2 className="w-4 h-4 animate-spin" />} Submit for Approval
               </button>
             </div>

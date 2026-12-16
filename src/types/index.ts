@@ -3,7 +3,7 @@ export type UserRole = 'super_admin' | 'pg_owner' | 'tenant'
 export type TenantStatus = 'active' | 'leaving' | 'left' | 'pending_approval' | 'invited'
 export type KycStatus = 'pending' | 'verified' | 'rejected'
 export type PaymentType = 'rent' | 'deposit' | 'advance'
-export type PaymentMethod = 'upi' | 'cash' | 'bank_transfer'
+export type PaymentMethod = 'upi' | 'cash' | 'bank_transfer' | 'online'
 export type PaymentApprovalStatus = 'approved' | 'pending_approval' | 'rejected'
 export type ComplaintPriority = 'low' | 'medium' | 'high'
 export type ComplaintStatus = 'open' | 'in_progress' | 'resolved'
@@ -158,6 +158,15 @@ export interface Payment {
   tenant_note: string | null
   screenshot_url: string | null
   reference_number: string | null
+  // Set only for payments collected through the online gateway (Cashfree).
+  utr?: string | null
+  screenshot_hash?: string | null
+  screenshot_url?: string | null
+  rejection_reason?: string | null
+  decided_at?: string | null
+  gateway?: string | null
+  gateway_order_id?: string | null
+  gateway_payment_id?: string | null
   payment_date: string
   created_at: string
   // joined
@@ -621,6 +630,11 @@ export interface CommunicationSettings {
   whatsapp_enabled: boolean
   push_enabled: boolean
   default_reminder_days: number
+  auto_reminders_enabled?: boolean
+  auto_before_days?: number
+  auto_on_due?: boolean
+  auto_overdue_days?: number[]
+  last_auto_run_at?: string | null
   updated_at: string
 }
 

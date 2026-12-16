@@ -98,7 +98,11 @@ export function OwnerThemeProvider({
   // (buttons, badges, active sidebar/bottom-nav state, ...) picks up the
   // active Experience Pack's seasonal color with zero per-screen changes.
   const activePack = useActiveExperience()
-  const accentStyle = activePack?.accentPalette?.primary
+  // NOTE: seasonal/festival accent override is switched off for the Owner app
+  // so the brand orange (owner-theme.css) always shows. Set to true to bring
+  // the per-season colours back.
+  const APPLY_SEASONAL_ACCENT = false
+  const accentStyle = APPLY_SEASONAL_ACCENT && activePack?.accentPalette?.primary
     ? ({
         '--owner-primary': activePack.accentPalette.primary,
         '--owner-primary-hover': activePack.accentPalette.secondary ?? activePack.accentPalette.primary,

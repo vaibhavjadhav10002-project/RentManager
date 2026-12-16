@@ -7,7 +7,7 @@ import { useProperty } from '@/components/shared/PropertyContext'
 import {
   getDashboardStats, getTenants, getPayments, getFinancialHistory, getComplaints, getExpenses,
   getOwnerNotifications, getAgreementsForProperty, getRooms, getLeaveRequests, getRentExtensionRequests,
-  getMoveOutRequests, renewAgreement, getWaitingList,
+  getMoveOutRequests, renewAgreement, getWaitingList, getPendingApprovals,
 } from '@/lib/supabase/queries'
 import { sendPushNotification } from '@/lib/push'
 import { toast } from 'sonner'
@@ -21,6 +21,9 @@ import {
 import type { DashboardStats, Tenant } from '@/types'
 import { OwnerStatCard, OwnerCard, OwnerEmptyState, OwnerCalendar, OwnerBadge, OwnerAvatar, OwnerButton } from '@/components/owner/ui'
 import { useActiveExperience } from '@/lib/experience/useActiveExperience'
+import AnimatedNumber from '@/components/shared/AnimatedNumber'
+import { Skeleton } from '@/components/shared/Skeleton'
+import { usePaymentsRealtime } from '@/lib/realtime/usePaymentsRealtime'
 import MobilePropertyBar from '@/components/shared/MobilePropertyBar'
 import { useOwnerUser, firstName, initials } from '@/components/shared/OwnerUserContext'
 
@@ -93,6 +96,7 @@ export default function DashboardPage() {
   const [pendingTenantJoinsCount, setPendingTenantJoinsCount] = useState(0)
   const [kycPendingCount, setKycPendingCount] = useState(0)
   const [leadsCount, setLeadsCount] = useState(0)
+  const [pendingClaims, setPendingClaims] = useState<any[]>([])
   const [renewModal, setRenewModal] = useState<any>(null)
   const [renewForm, setRenewForm] = useState({ start_date: '', end_date: '', monthly_rent: '' })
   const [renewing, setRenewing] = useState(false)
@@ -119,9 +123,27 @@ export default function DashboardPage() {
     }).catch(() => setExpiringAgreements([]))
   }, [activeId, properties])
 
+  const [refreshTick, setRefreshTick] = useState(0)
+  // Live: a gateway payment (or any payment change) refreshes the dashboard without a reload.
+  usePaymentsRealtime((payload) => {
+    if (payload?.eventType === 'INSERT' && payload?.new?.gateway === 'cashfree') {
+      toast.success(`Online payment received: ${formatINR(payload.new.amount_received)}`)
+    } else if (payload?.eventType === 'INSERT' && payload?.new?.submitted_by_tenant && payload?.new?.approval_status === 'pending_approval') {
+      toast.info(`New payment request: ${formatINR(payload.new.amount_received)}`)
+    }
+    setRefreshTick(t => t + 1)
+  })
+
+  // Pending UPI payment requests (all of the owner's properties, or just the selected one) — live via refreshTick.
+  useEffect(() => {
+    const ids = activeId === 'all' ? properties.map(p => p.id) : [activeId]
+    if (ids.length === 0 || ids.some(id => !id)) { setPendingClaims([]); return }
+    Promise.all(ids.map(id => getPendingApprovals(id))).then(r => setPendingClaims(r.flat())).catch(() => setPendingClaims([]))
+  }, [activeId, properties, refreshTick])
+
   useEffect(() => {
     async function load() {
-      setLoading(true)
+      if (refreshTick === 0) setLoading(true) // later (live) refreshes update in place, no skeleton flash
       try {
         const propIds = activeId === 'all' ? properties.map(p => p.id) : [activeId]
         getFinancialHistory(propIds).then(setChartData).catch(() => setChartData([]))
@@ -298,7 +320,7 @@ export default function DashboardPage() {
       return
     }
     load()
-  }, [activeId, properties])
+  }, [activeId, properties, refreshTick])
 
   function openRenew(a: any) {
     const oldEnd = new Date(a.end_date)
@@ -333,24 +355,16 @@ export default function DashboardPage() {
   }
 
   if (loading) return (
-    <div className="space-y-6">
-      <div className="h-7 w-40 rounded-owner-md bg-owner-surface-hover animate-pulse" />
-      <div className="h-32 rounded-owner-2xl bg-owner-surface-hover animate-pulse" />
-      <div className="h-24 rounded-owner-xl bg-owner-surface-hover animate-pulse" />
-      <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
-        {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-16 rounded-owner-xl bg-owner-surface-hover animate-pulse" />)}
+    <div className="space-y-6" aria-busy="true">
+      <Skeleton className="h-14 w-full rounded-2xl" />
+      <Skeleton className="h-[270px] w-full rounded-[32px]" />
+      <div className="grid grid-cols-4 gap-2.5">
+        {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-[104px] rounded-3xl" />)}
       </div>
-      <div className="h-40 rounded-owner-xl bg-owner-surface-hover animate-pulse" />
-      <div className="h-40 rounded-owner-xl bg-owner-surface-hover animate-pulse" />
-      <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
-        {Array.from({ length: 9 }).map((_, i) => <div key={i} className="h-28 rounded-owner-xl bg-owner-surface-hover animate-pulse" />)}
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 h-52 rounded-owner-xl bg-owner-surface-hover animate-pulse" />
-        <div className="h-52 rounded-owner-xl bg-owner-surface-hover animate-pulse" />
-      </div>
+      <Skeleton className="h-32 w-full rounded-3xl" />
     </div>
   )
+
 
   const occupancyPct = stats ? Math.round((stats.occupiedBeds / (stats.totalBeds || 1)) * 100) : 0
   const netProfit = (stats?.monthlyRevenue ?? 0) - thisMonthExpenses
@@ -368,10 +382,10 @@ export default function DashboardPage() {
       <EnableNotificationsBanner />
       {/* Mobile header — greeting, bell, avatar (same data as before; the
           pack greeting from the experience engine still takes priority) */}
-      <div className="lg:hidden space-y-4">
+      <div className="lg:hidden space-y-4 native-safe-top">
         <div className="flex items-center justify-between gap-3">
           <h1 className="min-w-0 truncate text-[22px] font-medium text-owner-muted">
-            {packGreetingText ?? `${greeting()}${firstName(ownerName) ? `, ${firstName(ownerName)}` : ''}`}
+            {`${greeting()}${firstName(ownerName) ? `, ${firstName(ownerName)}` : ''}`}
           </h1>
           <div className="flex shrink-0 items-center gap-3">
             <Link href="/notifications" aria-label="Notifications"
@@ -405,16 +419,13 @@ export default function DashboardPage() {
         const collectedPct = charged > 0 ? Math.round((stats.monthlyRevenue / charged) * 100) : 0
         return (
           <div
-            className="rounded-[32px] bg-owner-primary p-6 text-white shadow-owner-glow"
-            style={activePack?.accentPalette?.primary ? {
-              backgroundImage: `linear-gradient(135deg, hsl(${activePack.accentPalette.primary}), hsl(${activePack.accentPalette.secondary ?? activePack.accentPalette.primary}))`,
-            } : undefined}
+            className="animate-hero-pop rounded-[32px] bg-owner-primary p-6 text-white shadow-owner-glow"
           >
             <div className="flex items-center justify-between text-white/90">
               <span className="text-[15px] font-bold uppercase tracking-wide">Total collected</span>
               <span className="text-[15px] font-medium">{new Date().toLocaleString('en-IN', { month: 'short', year: 'numeric' })}</span>
             </div>
-            <div className="mt-5 text-[48px] sm:text-[60px] font-extrabold leading-none tracking-tight owner-numeric">{formatINR(stats.monthlyRevenue)}</div>
+            <div className="mt-5 text-[48px] sm:text-[60px] font-extrabold leading-none tracking-tight owner-numeric"><AnimatedNumber value={stats.monthlyRevenue} format={formatINR} /></div>
             <div className="mt-3 text-lg text-white/90 owner-numeric">of {formatINR(charged)} charged</div>
             <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-white/35">
               <div className="h-full rounded-full bg-white" style={{ width: `${collectedPct}%` }} />
@@ -449,7 +460,7 @@ export default function DashboardPage() {
             <h2 className="text-xl font-bold text-owner-fg">At a glance</h2>
             <Link href="/reports" className="flex items-center gap-0.5 text-base font-semibold text-owner-primary">See all <ChevronRight className="h-4 w-4" /></Link>
           </div>
-          <div className="grid grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-4 gap-2.5 stagger-list">
             {[
               { href: '/payments', label: 'Collected', value: formatINR(stats.monthlyRevenue), icon: IndianRupee, tone: 'success' as const },
               { href: '/payments', label: 'Outstanding', value: formatINR(stats.pendingRent), icon: Clock, tone: 'warning' as const },
@@ -508,13 +519,35 @@ export default function DashboardPage() {
         )}
       </section>
 
+      {/* Pending payment requests — the owner decides each one on /approvals; nothing is marked paid until approved */}
+      {pendingClaims.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-2xl font-extrabold text-owner-fg">Payment requests <span className="ml-1 rounded-full bg-owner-primary px-2 py-0.5 align-middle text-xs font-bold text-white">{pendingClaims.length}</span></h2>
+            <Link href="/approvals" className="flex items-center gap-0.5 text-base font-semibold text-owner-primary">Review <ChevronRight className="h-4 w-4" /></Link>
+          </div>
+          <div className="space-y-2">
+            {pendingClaims.slice(0, 5).map((p: any) => (
+              <Link key={p.id} href="/approvals" className="flex items-center gap-3 rounded-3xl border border-owner-border bg-owner-surface p-4 active:bg-owner-surface-hover">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-owner-warning/12"><Clock className="h-5 w-5 text-owner-warning" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-owner-fg">{p.tenant?.name ?? 'Tenant'} <span className="font-normal text-owner-muted">· {p.for_month ?? p.type}</span></span>
+                  <span className="block truncate text-xs text-owner-muted font-mono">{p.utr ? `UTR ${p.utr}` : p.method?.replace('_', ' ')}{p.screenshot_url ? ' · screenshot attached' : ''}</span>
+                </span>
+                <span className="text-base font-extrabold text-owner-fg owner-numeric">{formatINR(p.amount_received)}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Quick actions */}
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-2xl font-extrabold text-owner-fg">Quick actions</h2>
           <Link href="/more" className="flex items-center gap-0.5 text-base font-semibold text-owner-primary lg:hidden">See all <ChevronRight className="h-4 w-4" /></Link>
         </div>
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 stagger-list">
           {[
             { href: '/tenants', label: 'Add tenant', icon: UserPlus, tone: 'primary' as const },
             { href: '/payments', label: 'Record payment', icon: Receipt, tone: 'success' as const },

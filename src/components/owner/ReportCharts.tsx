@@ -13,7 +13,7 @@ export function ReportsOverviewChart({ chartData }: { chartData: { month: string
         <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
         <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} tickFormatter={v => `₹${v / 1000}k`} />
         <Tooltip formatter={(v: number) => formatINR(v)} />
-        <Bar dataKey="revenue" fill="#2563EB" radius={[4, 4, 0, 0]} name="Revenue" />
+        <Bar dataKey="revenue" fill="#F15A24" radius={[4, 4, 0, 0]} name="Revenue" />
         <Bar dataKey="expenses" fill="#EF444466" radius={[4, 4, 0, 0]} name="Expenses" />
         <Bar dataKey="profit" fill="#10B981" radius={[4, 4, 0, 0]} name="Profit" />
       </BarChart>
@@ -44,7 +44,7 @@ export function ProfitLossChart({ visible }: { visible: { month: string; income:
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Bar dataKey="income" fill="#10B981" radius={[4, 4, 0, 0]} name="Income" />
         <Bar dataKey="expenses" fill="#EF4444" radius={[4, 4, 0, 0]} name="Expenses" />
-        <Bar dataKey="profit" fill="#2563EB" radius={[4, 4, 0, 0]} name="Net Profit" />
+        <Bar dataKey="profit" fill="#F15A24" radius={[4, 4, 0, 0]} name="Net Profit" />
       </BarChart>
     </ResponsiveContainer>
   )

@@ -58,7 +58,7 @@ export default function WelcomePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 text-white relative overflow-hidden">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#F15A24] via-[#F15A24] to-[#d94f1f] text-white relative overflow-hidden">
       {!isLast && (
         <button onClick={skip} className="absolute top-6 right-6 z-10 text-sm font-medium text-white/80 native-safe-top">
           Skip
@@ -88,7 +88,7 @@ export default function WelcomePage() {
             <div className="w-full flex flex-col gap-3">
               <button
                 onClick={explore}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-white py-3.5 text-sm font-semibold text-indigo-700 active:scale-[0.98] transition-transform"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-white py-3.5 text-sm font-semibold text-[#d94f1f] active:scale-[0.98] transition-transform"
               >
                 <Sparkles size={16} /> Explore Rentivo
               </button>
@@ -118,7 +118,7 @@ export default function WelcomePage() {
           </div>
           <button
             onClick={next}
-            className="w-full max-w-sm flex items-center justify-center gap-2 rounded-xl bg-white py-3.5 text-sm font-semibold text-indigo-700 active:scale-[0.98] transition-transform"
+            className="w-full max-w-sm flex items-center justify-center gap-2 rounded-xl bg-white py-3.5 text-sm font-semibold text-[#d94f1f] active:scale-[0.98] transition-transform"
           >
             {step === SCREENS.length - 1 ? "Let's go" : 'Continue'} <ArrowRight size={16} />
           </button>

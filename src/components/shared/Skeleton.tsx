@@ -50,3 +50,39 @@ export function SkeletonCardGrid({ count = 4 }: { count?: number }) {
     </div>
   )
 }
+
+/* ---- Owner app skeletons (rounded-3xl cards matching the new list UI) ---- */
+
+/** Card-style list rows: avatar tile + two lines + trailing badge. */
+export function OwnerListSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="space-y-3" aria-hidden="true">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex items-center gap-3 rounded-3xl border border-owner-border bg-owner-surface p-4">
+          <Skeleton className="h-11 w-11 shrink-0 rounded-2xl" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-3.5 w-2/5" />
+            <Skeleton className="h-3 w-3/5" />
+          </div>
+          <Skeleton className="h-6 w-16 rounded-full" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Full-page placeholder: title, chip row, list. Used by (owner)/loading.tsx. */
+export function OwnerPageSkeleton() {
+  return (
+    <div className="space-y-5" aria-busy="true" aria-label="Loading">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-44 rounded-xl" />
+        <Skeleton className="h-4 w-28" />
+      </div>
+      <div className="flex gap-2">
+        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-9 w-20 rounded-full" />)}
+      </div>
+      <OwnerListSkeleton rows={5} />
+    </div>
+  )
+}

@@ -26,7 +26,7 @@ export function OwnerBottomNav({ onMoreClick: _unused }: { onMoreClick?: () => v
   return (
     <nav
       className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-owner-border bg-owner-surface/95 backdrop-blur-md"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), var(--native-bottom-inset, 0px))' }}
     >
       <div className="flex items-stretch justify-around px-2 pt-2 pb-2">
         {ITEMS.map(({ key, href, label, icon: Icon }) => {

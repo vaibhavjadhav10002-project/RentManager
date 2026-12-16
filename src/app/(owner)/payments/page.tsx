@@ -1,8 +1,10 @@
 'use client'
+import { OwnerListSkeleton } from '@/components/shared/Skeleton'
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useProperty } from '@/components/shared/PropertyContext'
 import { getPayments, recordPayment, approvePayment, rejectPayment, getCollectors, getTenants, getElectricityBills, addElectricityBill, approveBill, deleteElectricityBill, getLeaveRequests, getRentExtensionRequests } from '@/lib/supabase/queries'
 import { generateReceiptPDF } from '@/lib/pdf'
+import { usePaymentsRealtime } from '@/lib/realtime/usePaymentsRealtime'
 import { formatINR, formatDate, whatsappLink, rentReminderMsg, computeDueDate, getOverdueDays, cn, getApprovedExtensionFor, getRentOutstandingSummary, friendlyErrorMessage } from '@/lib/utils'
 import { toast } from 'sonner'
 import { Plus, Check, MessageCircle, Phone, FileText, Zap, Trash2, X, Wallet, ChevronRight, Loader2 } from 'lucide-react'
@@ -43,8 +45,8 @@ export default function PaymentsPage() {
     method: 'cash', collected_by: '', payment_date: new Date().toISOString().slice(0, 10), reference_number: '',
   })
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     try {
       const propIds = activeId === 'all' ? properties.map(p => p.id) : [activeId]
       const [pList, tList, leaveLists, extensionLists] = await Promise.all([
@@ -68,6 +70,8 @@ export default function PaymentsPage() {
   }, [activeId, properties])
 
   useEffect(() => { load() }, [load])
+  // Live: online (Cashfree) payments and approvals appear here the moment they happen.
+  usePaymentsRealtime(() => { load(true) })
 
   // Pending rent sorted by due date — uses the same full oldest-first
   // ledger (shared with the Tenant Portal via getRentOutstandingSummary)
@@ -197,7 +201,7 @@ export default function PaymentsPage() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-xl font-extrabold text-owner-fg">Payments</h1>
+          <h1 className="text-[26px] sm:text-2xl font-extrabold tracking-tight text-owner-fg">Payments</h1>
           <p className="text-sm text-owner-muted">Rent collection &amp; ledger</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
@@ -280,11 +284,11 @@ export default function PaymentsPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1.5 flex-wrap">
+      <div className="flex gap-2 overflow-x-auto pb-1 hide-scrollbar sm:flex-wrap sm:overflow-visible max-w-full">
         {TABS.map(([v, l]) => (
           <button key={v} onClick={() => setTab(v)}
             className={cn(
-              'px-3 py-1.5 rounded-owner-full text-xs font-semibold transition-colors',
+              'shrink-0 whitespace-nowrap px-4 py-2 rounded-owner-full text-[13px] font-semibold transition-all',
               tab === v ? 'bg-owner-primary text-owner-primary-fg' : 'bg-owner-surface-hover text-owner-muted hover:text-owner-fg'
             )}>
             {l}
@@ -302,9 +306,9 @@ export default function PaymentsPage() {
           ) : (
             <>
               {/* Mobile: stacked card list, no horizontal scroll */}
-              <div className="sm:hidden space-y-2">
+              <div className="sm:hidden space-y-3 stagger-list">
                 {pendingRentSorted.map(t => (
-                  <div key={t.id} className="bg-owner-surface border border-owner-border rounded-owner-lg p-3.5">
+                  <div key={t.id} className="bg-owner-surface border border-owner-border rounded-3xl p-4 shadow-owner-xs">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="font-semibold text-owner-fg truncate">{t.name}</div>
@@ -398,9 +402,7 @@ export default function PaymentsPage() {
           <div className="hidden sm:block">
             <OwnerTable>
           {loading ? (
-            <div className="p-4 space-y-2">
-              {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-11 rounded-owner-lg bg-owner-surface-hover animate-pulse" />)}
-            </div>
+            <div className="p-4"><OwnerListSkeleton rows={4} /></div>
           ) : (
             <>
               <OwnerTableHead>
@@ -455,7 +457,7 @@ export default function PaymentsPage() {
                           totalDue: p.total_due,
                           amountReceived: p.amount_received,
                           method: p.method ?? undefined,
-                          referenceNumber: p.reference_number ?? undefined,
+                          referenceNumber: p.reference_number ?? undefined, gatewayOrderId: p.gateway_order_id ?? undefined,
                           paymentDate: p.payment_date,
                           approvalStatus: p.approval_status,
                           receiptNo: p.id.slice(0, 8).toUpperCase(),
@@ -475,16 +477,14 @@ export default function PaymentsPage() {
           {/* Mobile: stacked card list, no horizontal scroll */}
           <div className="sm:hidden">
             {loading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-20 rounded-owner-lg bg-owner-surface-hover animate-pulse" />)}
-              </div>
+              <OwnerListSkeleton rows={4} />
             ) : tabFiltered.length === 0 ? (
               <OwnerEmptyState icon={FileText} title="No payments found" />
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-3 stagger-list">
                 {tabFiltered.map(p => (
                   <button key={p.id} onClick={() => setPaymentDetail(p)}
-                    className="w-full bg-owner-surface border border-owner-border rounded-owner-lg p-3.5 flex items-center gap-2.5 text-left transition active:scale-[0.99] active:bg-owner-surface-hover overflow-hidden">
+                    className="w-full bg-owner-surface border border-owner-border rounded-3xl p-4 shadow-owner-xs flex items-center gap-2.5 text-left transition active:scale-[0.99] active:bg-owner-surface-hover overflow-hidden">
                     <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 text-white flex items-center justify-center shrink-0">
                       <Wallet className="w-5 h-5" />
                     </div>
@@ -609,7 +609,7 @@ export default function PaymentsPage() {
                     totalDue: p.total_due,
                     amountReceived: p.amount_received,
                     method: p.method ?? undefined,
-                    referenceNumber: p.reference_number ?? undefined,
+                    referenceNumber: p.reference_number ?? undefined, gatewayOrderId: p.gateway_order_id ?? undefined,
                     paymentDate: p.payment_date,
                     approvalStatus: p.approval_status,
                     receiptNo: p.id.slice(0, 8).toUpperCase(),

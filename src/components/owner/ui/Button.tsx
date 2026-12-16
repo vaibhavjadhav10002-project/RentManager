@@ -6,11 +6,11 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const buttonStyles = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-colors active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-owner-primary/40 focus-visible:ring-offset-2',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-all duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-owner-primary/40 focus-visible:ring-offset-2',
   {
     variants: {
       variant: {
-        primary: 'bg-owner-primary text-owner-primary-fg shadow-owner-xs hover:bg-owner-primary-hover',
+        primary: 'bg-owner-primary text-owner-primary-fg shadow-owner-sm hover:bg-owner-primary-hover',
         secondary: 'bg-owner-surface-elevated text-owner-fg border border-owner-border hover:bg-owner-surface-hover',
         outline: 'bg-transparent text-owner-fg border border-owner-border-strong hover:bg-owner-surface-hover',
         ghost: 'bg-transparent text-owner-fg hover:bg-owner-surface-hover',
@@ -18,10 +18,10 @@ const buttonStyles = cva(
         link: 'bg-transparent text-owner-primary underline-offset-4 hover:underline p-0 h-auto',
       },
       size: {
-        sm: 'h-8 px-3 text-xs rounded-owner-md',
-        md: 'h-9 px-4 text-sm rounded-owner-lg',
-        lg: 'h-11 px-5 text-sm rounded-owner-lg',
-        icon: 'h-9 w-9 rounded-owner-lg',
+        sm: 'h-9 px-3.5 text-xs rounded-xl',
+        md: 'h-11 px-5 text-sm rounded-2xl',
+        lg: 'h-12 px-6 text-base rounded-2xl',
+        icon: 'h-10 w-10 rounded-2xl',
       },
       fullWidth: {
         true: 'w-full',

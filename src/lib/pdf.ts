@@ -134,6 +134,7 @@ interface ReceiptData {
   remainingBalance?: number
   method?: string
   referenceNumber?: string | null
+  gatewayOrderId?: string | null
   paymentDate: string
   approvalStatus: string
   receiptNo: string
@@ -199,6 +200,7 @@ export async function generateReceiptPDF(data: ReceiptData) {
     ['Remaining Balance', formatINR(data.remainingBalance ?? Math.max(0, data.totalDue - data.amountReceived))],
     ['Payment Method', data.method?.replace('_', ' ').toUpperCase() ?? '—'],
     ...(data.referenceNumber ? [['Transaction / UPI Reference', data.referenceNumber] as [string, string]] : []),
+    ...(data.gatewayOrderId ? [['Online Payment Order ID', data.gatewayOrderId] as [string, string]] : []),
     ['Status', data.approvalStatus.replace('_', ' ').toUpperCase()],
   ]
 
@@ -207,7 +209,7 @@ export async function generateReceiptPDF(data: ReceiptData) {
     head: [['Detail', 'Value']],
     body: rows,
     theme: 'grid',
-    headStyles: { fillColor: [37, 99, 235] },
+    headStyles: { fillColor: [241, 90, 36] },
     styles: { fontSize: 9.5, cellPadding: 3.5 },
     didParseCell: (hook) => {
       if (hook.section === 'body' && (hook.row.raw as any)[0] === 'Total Amount Paid') {

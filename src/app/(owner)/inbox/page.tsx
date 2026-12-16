@@ -603,6 +603,13 @@ function SettingsModal({ propertyId, onClose, onSaved }: { propertyId: string; o
   const [whatsappEnabled, setWhatsappEnabled] = useState(true)
   const [pushEnabled, setPushEnabled] = useState(true)
   const [reminderDays, setReminderDays] = useState('3')
+  const [autoEnabled, setAutoEnabled] = useState(false)
+  const [autoBefore, setAutoBefore] = useState('3')
+  const [autoOnDue, setAutoOnDue] = useState(true)
+  const [autoOverdue, setAutoOverdue] = useState('1,3,7')
+  const [lastRun, setLastRun] = useState<string | null>(null)
+  const [running, setRunning] = useState<'preview' | 'send' | null>(null)
+  const [runResult, setRunResult] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
@@ -612,19 +619,51 @@ function SettingsModal({ propertyId, onClose, onSaved }: { propertyId: string; o
         setWhatsappEnabled(s.whatsapp_enabled)
         setPushEnabled(s.push_enabled)
         setReminderDays(String(s.default_reminder_days))
+        setAutoEnabled(!!s.auto_reminders_enabled)
+        setAutoBefore(String(s.auto_before_days ?? 3))
+        setAutoOnDue(s.auto_on_due ?? true)
+        setAutoOverdue((s.auto_overdue_days ?? [1, 3, 7]).join(','))
+        setLastRun(s.last_auto_run_at ?? null)
       }
       setLoading(false)
     }).catch(() => setLoading(false))
   }, [propertyId])
 
+  const parsedOverdue = () => [...new Set(autoOverdue.split(',').map(x => parseInt(x.trim(), 10)).filter(n => Number.isFinite(n) && n > 0 && n <= 60))].sort((a, b) => a - b).slice(0, 6)
+
+  async function persist() {
+    await upsertCommunicationSettings(propertyId, {
+      whatsapp_enabled: whatsappEnabled,
+      push_enabled: pushEnabled,
+      default_reminder_days: Number(reminderDays) || 3,
+      auto_reminders_enabled: autoEnabled,
+      auto_before_days: Math.min(15, Math.max(0, parseInt(autoBefore, 10) || 0)),
+      auto_on_due: autoOnDue,
+      auto_overdue_days: parsedOverdue(),
+    })
+  }
+
+  async function runNow(dryRun: boolean) {
+    setRunning(dryRun ? 'preview' : 'send'); setRunResult(null)
+    try {
+      await persist() // run with exactly what is on screen
+      const res = await fetch('/api/reminders/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ propertyId, dryRun }) })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed')
+      if (dryRun) {
+        setRunResult(data.items.length === 0 ? 'Nobody needs a reminder right now.' : `${data.items.length} tenant(s) would get a reminder now: ` + data.items.slice(0, 6).map((i: any) => `${i.tenant} (${i.stage.replace('_', ' ')}, ₹${i.amount})`).join(', ') + (data.items.length > 6 ? '…' : ''))
+      } else {
+        setRunResult(`Done — ${data.pushSent} push sent, ${data.whatsappQueued} WhatsApp message(s) ready in the WhatsApp tab.`)
+        onSaved()
+      }
+    } catch (e: any) { toast.error(friendlyErrorMessage(e)) }
+    setRunning(null)
+  }
+
   async function handleSave() {
     setSaving(true)
     try {
-      await upsertCommunicationSettings(propertyId, {
-        whatsapp_enabled: whatsappEnabled,
-        push_enabled: pushEnabled,
-        default_reminder_days: Number(reminderDays) || 3,
-      })
+      await persist()
       toast.success('Communication settings saved')
       onSaved()
       onClose()
@@ -634,7 +673,7 @@ function SettingsModal({ propertyId, onClose, onSaved }: { propertyId: string; o
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-owner-surface-elevated rounded-owner-2xl w-full max-w-sm shadow-owner-lg border border-owner-border animate-owner-scale-in">
+      <div className="bg-owner-surface-elevated rounded-owner-2xl w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-owner-lg border border-owner-border animate-owner-scale-in">
         <div className="px-6 py-4 border-b border-owner-border flex items-center justify-between">
           <h2 className="text-base font-bold text-owner-fg">Communication Settings</h2>
           <OwnerIconButton aria-label="Close" variant="ghost" size="sm" onClick={onClose}><X /></OwnerIconButton>
@@ -660,6 +699,35 @@ function SettingsModal({ propertyId, onClose, onSaved }: { propertyId: string; o
               onChange={e => setReminderDays(e.target.value)}
               hint="Minimum days between reminders to the same tenant — used by the Reminders tab"
             />
+
+            <div className="rounded-owner-lg border border-owner-border p-3 space-y-3">
+              <label className="flex items-center justify-between cursor-pointer">
+                <span>
+                  <span className="block text-sm font-bold text-owner-fg">Automatic rent reminders</span>
+                  <span className="block text-[11px] text-owner-muted-subtle">Checked every morning (~9 AM). Free.</span>
+                </span>
+                <input type="checkbox" checked={autoEnabled} onChange={e => setAutoEnabled(e.target.checked)} className="accent-owner-primary w-4 h-4" />
+              </label>
+              {autoEnabled && (
+                <div className="space-y-3">
+                  <OwnerInput label="Remind before due date (days, 0 = off)" type="number" value={autoBefore} onChange={e => setAutoBefore(e.target.value)} />
+                  <label className="flex items-center justify-between p-2.5 bg-owner-bg-subtle rounded-owner-lg cursor-pointer">
+                    <span className="text-sm text-owner-fg">Remind on the due date</span>
+                    <input type="checkbox" checked={autoOnDue} onChange={e => setAutoOnDue(e.target.checked)} className="accent-owner-primary w-4 h-4" />
+                  </label>
+                  <OwnerInput label="Remind when overdue by (days, comma separated)" value={autoOverdue} onChange={e => setAutoOverdue(e.target.value)} hint="e.g. 1,3,7 — one message per stage, never repeated" />
+                  <p className="text-[11px] text-owner-muted-subtle leading-relaxed">
+                    Tenants get a <b>push notification</b> automatically. WhatsApp can&apos;t be auto-sent for free, so a ready message appears in <b>Inbox → WhatsApp</b> for one-tap sending. Tenants who already paid, or have an approved extension, are skipped.
+                  </p>
+                  <div className="flex gap-2">
+                    <OwnerButton variant="secondary" size="sm" onClick={() => runNow(true)} loading={running === 'preview'} disabled={!!running}>Preview</OwnerButton>
+                    <OwnerButton size="sm" onClick={() => runNow(false)} loading={running === 'send'} disabled={!!running}>Send now</OwnerButton>
+                  </div>
+                  {runResult && <p className="text-xs text-owner-fg bg-owner-bg-subtle rounded-owner-lg p-2.5">{runResult}</p>}
+                  {lastRun && <p className="text-[11px] text-owner-muted-subtle">Last automatic run: {new Date(lastRun).toLocaleString('en-IN')}</p>}
+                </div>
+              )}
+            </div>
           </div>
         )}
         <div className="px-6 py-4 border-t border-owner-border">

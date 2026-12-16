@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'sonner'
 import PWARegister from '@/components/shared/PWARegister'
@@ -10,6 +10,8 @@ import ExploreLockSheet from '@/components/shared/ExploreLockSheet'
 import AppUpdateChecker from '@/components/shared/AppUpdateChecker'
 
 const inter = Inter({ subsets: ['latin'] })
+// Owner app font (applied via --font-owner-sans in owner-theme.css)
+const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-owner-sans', display: 'swap' })
 
 export const metadata: Metadata = {
   title: 'Rentivo — Smart PG & Property Management',
@@ -30,13 +32,13 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#2563EB',
+  themeColor: '#F15A24',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+      <body className={`${inter.className} ${jakarta.variable}`}>
         <a href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-blue-600 focus:text-white focus:rounded-xl focus:text-sm focus:font-semibold">
           Skip to content

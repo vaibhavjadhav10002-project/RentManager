@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const fieldBase =
-  'w-full bg-owner-surface border border-owner-border rounded-owner-lg text-sm text-owner-fg placeholder:text-owner-muted-subtle transition-colors focus:outline-none focus:border-owner-primary focus:ring-2 focus:ring-owner-primary/20 disabled:opacity-50'
+  'w-full bg-owner-surface border border-owner-border rounded-2xl text-sm text-owner-fg placeholder:text-owner-muted-subtle transition-colors focus:outline-none focus:border-owner-primary focus:ring-2 focus:ring-owner-primary/20 disabled:opacity-50'
 
 export interface OwnerInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string
@@ -26,7 +26,7 @@ export const OwnerInput = forwardRef<HTMLInputElement, OwnerInputProps>(
         )}
         <div className="relative">
           {leftIcon && (
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-owner-muted [&_svg]:h-3.5 [&_svg]:w-3.5">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-owner-muted [&_svg]:h-3.5 [&_svg]:w-3.5">
               {leftIcon}
             </span>
           )}
@@ -35,8 +35,8 @@ export const OwnerInput = forwardRef<HTMLInputElement, OwnerInputProps>(
             id={inputId}
             className={cn(
               fieldBase,
-              'h-9 px-3',
-              leftIcon && 'pl-9',
+              'h-11 px-4',
+              leftIcon && 'pl-10',
               error && 'border-owner-danger focus:border-owner-danger focus:ring-owner-danger/20',
               className
             )}
@@ -107,7 +107,7 @@ export const OwnerSelect = forwardRef<HTMLSelectElement, OwnerSelectProps>(
           <select
             ref={ref}
             id={selectId}
-            className={cn(fieldBase, 'h-9 pl-3 pr-8 appearance-none cursor-pointer', error && 'border-owner-danger', className)}
+            className={cn(fieldBase, 'h-11 pl-4 pr-9 appearance-none cursor-pointer', error && 'border-owner-danger', className)}
             {...props}
           >
             {children}

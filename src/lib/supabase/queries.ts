@@ -624,10 +624,10 @@ export async function approvePayment(paymentId: string) {
   return data
 }
 
-export async function rejectPayment(paymentId: string) {
+export async function rejectPayment(paymentId: string, reason?: string) {
   const sb = createClient()
   const { data, error } = await sb
-    .from('payments').update({ approval_status: 'rejected' })
+    .from('payments').update({ approval_status: 'rejected', rejection_reason: reason?.trim() || null })
     .eq('id', paymentId).eq('approval_status', 'pending_approval').select().single()
   if (error) throw new Error(error.code === 'PGRST116' ? 'This payment has already been decided' : error.message)
   return data
@@ -1542,7 +1542,7 @@ export async function getCommunicationSettings(propertyId: string) {
   return data
 }
 
-export async function upsertCommunicationSettings(propertyId: string, input: Partial<{ whatsapp_enabled: boolean; push_enabled: boolean; default_reminder_days: number }>) {
+export async function upsertCommunicationSettings(propertyId: string, input: Partial<{ whatsapp_enabled: boolean; push_enabled: boolean; default_reminder_days: number; auto_reminders_enabled: boolean; auto_before_days: number; auto_on_due: boolean; auto_overdue_days: number[] }>) {
   const sb = createClient()
   const { data, error } = await sb
     .from('communication_settings')

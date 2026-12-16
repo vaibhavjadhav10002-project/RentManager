@@ -25,7 +25,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Public routes — always accessible
-  const publicPaths = ['/login', '/join', '/welcome']
+  const publicPaths = ['/login', '/join', '/welcome', '/privacy', '/terms', '/delete-account']
   const isPublic = publicPaths.some(p => pathname.startsWith(p))
 
   // Explore Mode: an unauthenticated visitor who tapped "Explore Rentivo"

@@ -59,7 +59,7 @@ const config: CapacitorConfig = {
   plugins: {
     SplashScreen: {
       launchShowDuration: 800,
-      backgroundColor: '#2563EB', // matches manifest.json theme_color
+      backgroundColor: '#F15A24', // matches manifest.json theme_color
       androidSplashResourceName: 'splash',
       showSpinner: false,
       splashFullScreen: true,
@@ -67,7 +67,7 @@ const config: CapacitorConfig = {
     },
     StatusBar: {
       style: 'DARK', // overridden at runtime per theme in native/bootstrap.ts
-      backgroundColor: '#2563EB',
+      backgroundColor: '#F15A24',
     },
     Keyboard: {
       resize: KeyboardResize.Body,

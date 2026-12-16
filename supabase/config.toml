@@ -1,0 +1,15 @@
+# Supabase CLI config (only what Edge Functions need). `supabase functions deploy`
+# reads these per-function settings.
+project_id = "rentivo"
+
+# Create + verify are called by the logged-in tenant: JWT is verified (default).
+[functions.create-cashfree-order]
+verify_jwt = true
+
+[functions.verify-cashfree-payment]
+verify_jwt = true
+
+# Cashfree calls the webhook server-to-server without a Supabase JWT. It is
+# protected by Cashfree's HMAC signature instead (see cashfree-webhook/index.ts).
+[functions.cashfree-webhook]
+verify_jwt = false

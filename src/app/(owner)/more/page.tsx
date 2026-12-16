@@ -32,7 +32,7 @@ export default function MorePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between native-safe-top">
         <h1 className="text-[28px] font-extrabold tracking-tight text-owner-fg">All features</h1>
         <Link href="/settings" aria-label="Settings"
           className="flex h-12 w-12 items-center justify-center rounded-full border border-owner-border bg-owner-surface text-owner-fg active:bg-owner-surface-hover">

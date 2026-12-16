@@ -4,6 +4,13 @@
   "devCommand": "next dev",
   "installCommand": "npm install",
   "crons": [
-    { "path": "/api/cron/automatic-backup", "schedule": "0 2 * * *" }
+    {
+      "path": "/api/cron/automatic-backup",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/rent-reminders",
+      "schedule": "30 3 * * *"
+    }
   ]
 }
