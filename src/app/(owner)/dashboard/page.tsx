@@ -434,7 +434,7 @@ export default function DashboardPage() {
               <span>{collectedPct}% collected</span>
               <span>{formatINR(stats.pendingRent)} outstanding</span>
             </div>
-            <div className="mt-5 flex items-end justify-between gap-3 border-t border-black/20 pt-5">
+            <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-black/20 pt-5">
               <div className="flex gap-8">
                 <div>
                   <div className="text-sm font-bold uppercase tracking-wide text-white/85">Net profit</div>

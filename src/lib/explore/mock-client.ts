@@ -22,6 +22,12 @@ export function createExploreClient() {
   return {
     from: pg.from,
     rpc: pg.rpc,
+    // Explore Mode has no realtime server; no-op channel so pages that subscribe don't crash.
+    channel() {
+      const ch = { on: () => ch, subscribe: () => ch, unsubscribe() {} }
+      return ch
+    },
+    removeChannel() {},
     auth: {
       async getUser() {
         return { data: { user: { id: EXPLORE_PROFILE.id, email: EXPLORE_PROFILE.email } }, error: null }

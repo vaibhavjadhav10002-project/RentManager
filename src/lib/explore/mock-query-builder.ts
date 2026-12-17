@@ -101,6 +101,7 @@ class MockQueryBuilder {
 
   select(cols?: string) { this.selectStr = cols; return this }
   eq(col: string, val: any) { this.filters.push(r => r[col] === val); return this }
+  is(col: string, val: any) { this.filters.push(r => (r[col] ?? null) === val); return this }
   neq(col: string, val: any) { this.filters.push(r => r[col] !== val); return this }
   in(col: string, vals: any[]) { this.filters.push(r => vals.includes(r[col])); return this }
   gte(col: string, val: any) { this.filters.push(r => r[col] >= val); return this }

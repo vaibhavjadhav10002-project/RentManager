@@ -230,7 +230,7 @@ export default function PaymentsPage() {
         ].map(s => (
           <OwnerCard key={s.label}>
             <div className="text-xs text-owner-muted font-semibold uppercase tracking-wide">{s.label}</div>
-            <div className={cn('text-xl font-extrabold mt-1 owner-numeric', TONE_FG[s.tone])}>{s.value}</div>
+            <div className={cn('text-[clamp(13px,4.4vw,20px)] font-extrabold mt-1 owner-numeric break-words', TONE_FG[s.tone])}>{s.value}</div>
           </OwnerCard>
         ))}
       </div>
